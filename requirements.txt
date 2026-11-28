@@ -1,0 +1,6 @@
+pydantic>=2.0
+z3-solver>=4.12
+sentence-transformers>=2.7
+transformers>=4.45
+torch
+# vllm   # optional, for fast batched inference on GPU
