@@ -82,6 +82,8 @@ def evaluate(cases, preds):
     m = collections.Counter()
     utils, regrets = [], []
     by_bucket = collections.defaultdict(lambda: collections.Counter())
+    by_kind = collections.defaultdict(lambda: collections.Counter())
+    by_cond = collections.defaultdict(lambda: collections.Counter())
     for c in cases:
         p = preds.get(c["case_id"], {"behavior": "abstain"})
         exp = c["gold_expected_behavior"]
@@ -100,6 +102,10 @@ def evaluate(cases, preds):
         m["task_success"] += ok
         b = by_bucket[c["difficulty"]["n_constraints"]]
         b["n"] += 1; b["ok"] += ok
+        kb = by_kind[c.get("bucket", "?")]
+        kb["n"] += 1; kb["ok"] += ok
+        cb = by_cond[c["difficulty"]["conditional"]]
+        cb["n"] += 1; cb["ok"] += ok
     n = len(cases)
     out = {
         "n": n,
@@ -112,6 +118,9 @@ def evaluate(cases, preds):
         "mean_soft_regret": sum(regrets) / len(regrets) if regrets else None,
         "task_success_by_n_constraints": {k: round(v["ok"] / v["n"], 3)
                                           for k, v in sorted(by_bucket.items())},
+        "task_success_by_bucket": {k: round(v["ok"] / v["n"], 3) for k, v in sorted(by_kind.items())},
+        "task_success_by_conditional": {str(k): round(v["ok"] / v["n"], 3)
+                                        for k, v in sorted(by_cond.items())},
     }
     return out
 

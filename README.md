@@ -8,8 +8,8 @@ Course project (CU Boulder): do explicit, symbolically checked constraints make 
 dataset/        case generator: constraint library + generate.py
 eval/           standalone checker + metrics + sanity baselines
 data/v0/        generated cases (dev 200 / test 600) + stats.md
-pipeline/       retrieval → extraction → compilation → verification → repair  (TODO)
-scripts/        experiment runners (TODO)
+pipeline/       retrieval, prompts, LLM backends, constraint compiler + checker
+scripts/        run.py (all methods), blanca_job.sh (Slurm), summarize.py
 results/        model predictions & metrics (git-ignored)
 ```
 
@@ -19,6 +19,28 @@ results/        model predictions & metrics (git-ignored)
 python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 ```
+
+## Running on CURC Blanca
+
+Step-by-step guide: [`docs/BLANCA_SETUP.md`](docs/BLANCA_SETUP.md) (group `blanca-clearlab2`).
+
+CPU-only pipeline check without a GPU (mock LLM; the numbers it prints are meaningless):
+
+```bash
+python scripts/run.py --method proposed --backend mock --k 0 --limit 50 --out /tmp/mock
+```
+
+## Methods (`scripts/run.py --method ...`)
+
+| method | what it does |
+|---|---|
+| `llm_only` | request + retrieved memories → tool call |
+| `req_prompt` | list the requirements in natural language first, then the tool call (one LLM call) |
+| `extract_only` | LLM extracts JSON constraints → actor sees them, no verification |
+| `proposed` | extraction → Pydantic validation + compilation → feasibility check (conflict → clarify, no slot → abstain) → act → verify → up to B repairs; unverified → abstain |
+| `oracle_constraints` | `proposed` with gold constraints instead of extracted ones |
+
+`--oracle_retrieval` swaps in gold memories; `--k` sets retrieval top-k. Every run writes `results/<tag>.{preds,log}.jsonl` and `.metrics.json`. For the Know test, run `python eval/know_metrics.py --data data/v0/test.jsonl --log results/<tag>.log.jsonl`.
 
 ## Regenerate the dataset
 
@@ -63,9 +85,8 @@ Prediction format: one JSON object per line.
 ## Roadmap
 
 - [x] Dataset v0 (template-based, 6 hard + 3 soft constraint types)
-- [ ] LLM-only baseline (Qwen3-8B)
-- [ ] Proposed pipeline: extraction → checker → bounded repair
-- [ ] Requirement-prompting / extraction-only baselines, oracle constraints
+- [x] All 5 settings implemented (`scripts/run.py`)
+- [ ] Run on Blanca with Qwen3-14B (single model, per instructor)
 - [ ] LLM paraphrasing of memories + manual review
-- [ ] Llama-3.1-8B-Instruct, Ministral-3-8B-Instruct-2512
-- [ ] Know-test metrics (constraint extraction P/R/F1), Recall@k
+- [x] Know-test metrics (`eval/know_metrics.py`), Recall@k
+- [ ] Soft-preference ranking over multiple verified candidates (currently a single proposal per round)
