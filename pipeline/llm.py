@@ -84,7 +84,7 @@ class MockBackend:
                     v = f"{v // 60:02d}:{v % 60:02d}"
                 d["value"] = v
                 out.append(d)
-            return "Here are the constraints:\n```json\n" + json.dumps(out) + "\n```"
+            return json.dumps(out)          # unfenced list, as Qwen3 actually outputs
         # action / repair / llm_only
         exp = case["gold_expected_behavior"]
         if exp != "act" or self.rng.random() < self.err:

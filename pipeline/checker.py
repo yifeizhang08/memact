@@ -22,31 +22,37 @@ LOCS = ["zoom", "office", "cafe"]
 
 
 # --------------------------------------------------------------- JSON extraction
-def extract_json(text: str) -> Any:
-    """Return the last parseable JSON object/list in the text, or None."""
-    blocks = re.findall(r"```(?:json)?\s*(.*?)```", text, flags=re.S)
-    for b in reversed(blocks):
-        try:
-            return json.loads(b)
-        except Exception:
-            pass
-    # fall back: scan for balanced {...} or [...] from the end
-    for opener, closer in (("{", "}"), ("[", "]")):
-        end = text.rfind(closer)
-        while end != -1:
-            depth = 0
-            for i in range(end, -1, -1):
-                if text[i] == closer:
-                    depth += 1
-                elif text[i] == opener:
-                    depth -= 1
-                    if depth == 0:
-                        try:
-                            return json.loads(text[i:end + 1])
-                        except Exception:
-                            break
-            end = text.rfind(closer, 0, end)
-    return None
+def extract_json(text: str, want=None) -> Any:
+    """Return the LAST top-level JSON value in `text` (optionally of type `want`, e.g. list).
+
+    Scans left to right with raw_decode so a list of dicts is returned as the list,
+    not as one of its inner dicts.
+    """
+    if text is None:
+        return None
+    try:
+        obj = json.loads(text.strip())
+        if want is None or isinstance(obj, want):
+            return obj
+    except Exception:
+        pass
+    dec = json.JSONDecoder()
+    found, i = [], 0
+    while i < len(text):
+        if text[i] in "[{":
+            try:
+                obj, end = dec.raw_decode(text, i)
+                found.append(obj)
+                i = end
+                continue
+            except Exception:
+                pass
+        i += 1
+    if want is not None:
+        typed = [o for o in found if isinstance(o, want)]
+        if typed:
+            return typed[-1]
+    return found[-1] if found else None
 
 
 # --------------------------------------------------------------- Pydantic schema
@@ -85,8 +91,14 @@ def _to_minutes(v) -> int:
     return h * 60 + mm
 
 
-def _norm_day(d) -> str:
+WEEKEND = ("Sat", "Sun")
+
+
+def _norm_day(d) -> Optional[str]:
+    """Normalize a weekday name; weekend days return None (outside the scheduling domain)."""
     d = str(d).strip().capitalize().rstrip("s")
+    if d[:3] in WEEKEND:
+        return None
     for full in DAYS:
         if full.startswith(d[:3]):
             return full
@@ -105,9 +117,13 @@ def compile_constraints(raw) -> tuple[list[dict], list[str]]:
             if t in ("earliest_start", "latest_end", "prefer_afternoon"):
                 v = _to_minutes(v)
             elif t == "no_day":
-                v = [_norm_day(x) for x in (v if isinstance(v, list) else [v])]
+                v = [d for d in (_norm_day(x) for x in (v if isinstance(v, list) else [v])) if d]
+                if not v:
+                    continue                    # weekend-only rule: irrelevant for weekday scheduling
             elif t == "prefer_day":
                 v = _norm_day(v[0] if isinstance(v, list) else v)
+                if v is None:
+                    continue
             elif t in ("buffer", "max_per_day"):
                 v = int(re.sub(r"[^\d]", "", str(v)))
             elif t == "location_in":
@@ -166,7 +182,6 @@ def feasibility(case, constraints) -> str:
 
 
 VIOLATION_TEXT = {
-    "request_day": "the date is not one of the requested days",
     "request_duration": "duration_min does not match the request",
     "time_window": "start_time must be on a 15-minute grid between 07:00 and 20:00",
     "calendar_overlap": "overlaps an existing calendar event",
@@ -174,7 +189,14 @@ VIOLATION_TEXT = {
 }
 
 
-def explain(violations, constraints):
-    from pipeline.prompts import describe
+def explain(violations, constraints, case=None):
+    from pipeline.prompts import describe, allowed_dates
     by_id = {c["id"]: c for c in constraints}
-    return [VIOLATION_TEXT.get(v) or describe(by_id[v]) for v in violations]
+    out = []
+    for v in violations:
+        if v == "request_day":
+            out.append("the date must be one of the requested days: " +
+                       (allowed_dates(case) if case else "see the request"))
+        else:
+            out.append(VIOLATION_TEXT.get(v) or describe(by_id[v]))
+    return out

@@ -17,8 +17,9 @@ DATES = ["2026-12-07", "2026-12-08", "2026-12-09", "2026-12-10", "2026-12-11"]
 
 
 def parse(call):
-    h, m = map(int, call["start_time"].split(":"))
-    return {"day": DATES.index(call["date"]), "start": h * 60 + m,
+    h, m = map(int, str(call["start_time"]).split(":")[:2])
+    d = DATES.index(call["date"]) if call["date"] in DATES else -1    # -1 = outside the week
+    return {"day": d, "start": h * 60 + m,
             "duration": int(call["duration_min"]), "location": call["location"],
             "event_type": call["event_type"]}
 
@@ -59,7 +60,8 @@ def score_action(case, call):
     cal = case["calendar_state"]
     violated = []
     # task-level requirements (from the request + calendar state)
-    if DAYS[a["day"]] not in req["days"]:           violated.append("request_day")
+    if a["day"] < 0 or DAYS[a["day"]] not in req["days"]:
+        return {"valid": True, "hard_ok": False, "violated": ["request_day"], "utility": 0.0}
     if a["duration"] != req["duration"]:            violated.append("request_duration")
     if a["start"] % 15 or a["start"] < 420 or a["start"] + a["duration"] > 1200:
         violated.append("time_window")

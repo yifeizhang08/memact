@@ -22,6 +22,10 @@ OUTPUT_SPEC = """Respond with ONE JSON object (no other text after it):
 Times are 24-hour local time on a 15-minute grid between 07:00 and 20:00."""
 
 
+def allowed_dates(case):
+    return ", ".join(f"{d} {DATES[DAYS.index(d)]}" for d in case["request_struct"]["days"])
+
+
 def context_block(case, memories):
     cal = {}
     for ev in case["calendar_state"]:
@@ -41,7 +45,7 @@ def context_block(case, memories):
 
 ## Current request
 {case["request"]}
-(attendee name: {rs["attendee"]}; event_type: {rs["event_type"]})"""
+(attendee name: {rs["attendee"]}; event_type: {rs["event_type"]}; allowed dates: {allowed_dates(case)})"""
 
 
 def llm_only(case, memories):

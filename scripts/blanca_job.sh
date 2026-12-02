@@ -17,9 +17,9 @@
 #SBATCH --time=06:00:00
 #SBATCH --output=logs/%x-%j.out
 
-set -euo pipefail
+set -eo pipefail
 cd "${SLURM_SUBMIT_DIR:-$(dirname "$0")/..}"
-mkdir -p logs results
+mkdir -p logs
 
 module load anaconda
 conda activate memact
@@ -33,6 +33,7 @@ BACKEND=${BACKEND:-vllm}
 DTYPE=${DTYPE:-auto}
 LIMIT=${LIMIT:-0}
 DATA=${DATA:-data/v0/test.jsonl}
+OUT=${OUT:-results}
 METHODS=${METHODS:-"llm_only req_prompt extract_only proposed oracle_constraints"}
 
 echo "HF_HOME=$HF_HOME  MODEL=$MODEL  BACKEND=$BACKEND  LIMIT=$LIMIT"
@@ -40,7 +41,7 @@ nvidia-smi
 for M in $METHODS; do
   echo "===== $M ====="
   python scripts/run.py --method "$M" --model "$MODEL" --backend "$BACKEND" --dtype "$DTYPE" \
-         --data "$DATA" --limit "$LIMIT" --k 10 --repair_budget 2 --out results
+         --data "$DATA" --limit "$LIMIT" --k 10 --repair_budget 2 --out "$OUT"
 done
 
-python scripts/summarize.py results
+python scripts/summarize.py "$OUT"

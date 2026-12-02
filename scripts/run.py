@@ -24,7 +24,7 @@ from eval.evaluate import evaluate
 
 
 def parse_decision(text):
-    obj = extract_json(text)
+    obj = extract_json(text, want=dict)
     if not isinstance(obj, dict) or obj.get("behavior") not in ("act", "clarify", "abstain"):
         return {"behavior": "abstain", "parse_failed": True}
     if obj["behavior"] == "act" and not isinstance(obj.get("action"), dict):
@@ -91,7 +91,7 @@ def main():
         else:
             outs = gen([prompts.extract(c, mems[c["case_id"]]) for c in cases], cases, "extract")
             for c, o in zip(cases, outs):
-                raw = extract_json(o)
+                raw = extract_json(o, want=list)
                 compiled, errs = compile_constraints(raw if raw is not None else "unparsed")
                 cons[c["case_id"]] = compiled
                 logs[c["case_id"]].update(extract_raw=o, extracted=compiled, compile_errors=errs)
@@ -128,7 +128,7 @@ def main():
                     ok = False
                 else:
                     ok, viol, _ = verify(c, d["action"], cons[cid])
-                    viol_txt = explain(viol, cons[cid])
+                    viol_txt = explain(viol, cons[cid], c)
                 logs[cid].setdefault("checks", []).append({"round": rnd, "ok": ok, "violations": viol_txt})
                 if ok:
                     preds[cid] = d
