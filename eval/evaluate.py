@@ -38,16 +38,21 @@ def check_one(g, a, cal):
     if t == "buffer":           return all(e + v <= ev["start"] or ev["end"] + v <= s for ev in same_day)
     if t == "max_per_day":      return len(same_day) + 1 <= v
     if t == "location_in":      return a["location"] in v
+    # preference types that an extractor marked as HARD: enforce them literally
+    if t == "prefer_afternoon": return s >= v
+    if t == "prefer_day":       return DAYS[a["day"]] == v
+    if t == "prefer_location":  return a["location"] == v
     raise ValueError(t)
 
 
-def soft_score(g, a):
+def soft_score(g, a, cal=()):
     t, v = g["type"], g["value"]
     if t == "prefer_afternoon":
         return 1.0 if a["start"] >= v else max(0.0, 1 - (v - a["start"]) / 240)
     if t == "prefer_day":      return float(DAYS[a["day"]] == v)
     if t == "prefer_location": return float(a["location"] == v)
-    raise ValueError(t)
+    # a rule type that an extractor marked as SOFT: 1 if satisfied, else 0
+    return float(check_one(g, a, list(cal)))
 
 
 def score_action(case, call):
@@ -76,7 +81,7 @@ def score_action(case, call):
             violated.append(g["id"])
     util = None
     if soft:
-        util = sum(soft_score(g, a) for g in soft) / len(soft)
+        util = sum(soft_score(g, a, cal) for g in soft) / len(soft)
     return {"valid": True, "hard_ok": not violated, "violated": violated, "utility": util}
 
 

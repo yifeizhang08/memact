@@ -100,7 +100,11 @@ def main():
         todo = []
         for c in cases:
             if verify_on:
-                f = feasibility(c, cons[c["case_id"]])
+                try:
+                    f = feasibility(c, cons[c["case_id"]])
+                except Exception as e:                       # never let one case kill the run
+                    logs[c["case_id"]]["error"] = f"feasibility: {type(e).__name__}: {e}"
+                    preds[c["case_id"]] = {"behavior": "abstain", "error": True}; continue
                 logs[c["case_id"]]["feasibility"] = f
                 if f == "conflict":
                     preds[c["case_id"]] = {"behavior": "clarify"}; continue
@@ -127,8 +131,12 @@ def main():
                     viol_txt = ["the requirements are satisfiable and a free slot exists; you must book it"]
                     ok = False
                 else:
-                    ok, viol, _ = verify(c, d["action"], cons[cid])
-                    viol_txt = explain(viol, cons[cid], c)
+                    try:
+                        ok, viol, _ = verify(c, d["action"], cons[cid])
+                        viol_txt = explain(viol, cons[cid], c)
+                    except Exception as e:                   # never let one case kill the run
+                        logs[cid]["error"] = f"verify: {type(e).__name__}: {e}"
+                        preds[cid] = {"behavior": "abstain", "error": True}; continue
                 logs[cid].setdefault("checks", []).append({"round": rnd, "ok": ok, "violations": viol_txt})
                 if ok:
                     preds[cid] = d

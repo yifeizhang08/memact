@@ -8,6 +8,10 @@ venv/
 # model outputs / large artifacts
 results/*
 !results/.gitkeep
+!results/v2/
+results/v2/*
+!results/v2/summary.md
+!results/v2/*.metrics.json
 *.log
 wandb/
 checkpoints/

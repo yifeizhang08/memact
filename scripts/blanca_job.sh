@@ -21,8 +21,13 @@ set -eo pipefail
 cd "${SLURM_SUBMIT_DIR:-$(dirname "$0")/..}"
 mkdir -p logs
 
-module load anaconda
-conda activate memact
+# CURC removed the anaconda module after the Dec 2026 maintenance: fall back to the env's bin dir
+CONDA_ENV=${CONDA_ENV:-/projects/$USER/software/anaconda/envs/memact}
+if module load anaconda 2>/dev/null; then
+  conda activate memact
+else
+  export PATH=$CONDA_ENV/bin:$PATH
+fi
 
 # HF_HOME comes from ~/.bashrc (/pl/active/<allocation>/hf_cache). Compute nodes may be offline:
 export HF_HUB_OFFLINE=1

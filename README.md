@@ -82,11 +82,24 @@ Prediction format: one JSON object per line.
 | earliest free slot | 9.2% |
 | oracle (gold) | 100% |
 
+## Results (v2, test split, n = 600, Qwen3-14B)
+
+| setting | task success | hard-rule sat. (executed) | clarify | abstain | LLM calls |
+|---|---|---|---|---|---|
+| LLM-only | 0.193 | 0.217 | 0.045 | 0.225 | 1.00 |
+| Requirement prompting | 0.217 | 0.228 | 0.048 | 0.278 | 1.00 |
+| Extraction only | 0.262 | 0.293 | 0.200 | 0.105 | 2.00 |
+| **Proposed** (extract → verify → repair, B = 2) | **0.695** | 0.872 | 0.117 | 0.375 | 2.56 |
+| Oracle constraints | 0.768 | 1.000 | 0.150 | 0.382 | 1.51 |
+
+Full breakdowns (by bucket and by number of constraints) are in `results/v2/summary.md`. Run 1 (`results/`, not committed) had a JSON-list parsing bug that dropped every extracted constraint; v2 includes that fix, corrected repair feedback, allowed dates listed in all prompts, and tolerance for hard/soft-mislabeled extractions.
+
 ## Roadmap
 
 - [x] Dataset v0 (template-based, 6 hard + 3 soft constraint types)
 - [x] All 5 settings implemented (`scripts/run.py`)
-- [ ] Run on Blanca with Qwen3-14B (single model, per instructor)
+- [x] Run on Blanca with Qwen3-14B (single model, per instructor)
 - [ ] LLM paraphrasing of memories + manual review
 - [x] Know-test metrics (`eval/know_metrics.py`), Recall@k
-- [ ] Soft-preference ranking over multiple verified candidates (currently a single proposal per round)
+- [ ] Solver-proposed candidates + soft-preference ranking (currently a single proposal per round)
+- [ ] Extraction prompt tuned on dev (location rules, hard vs soft, request overrides)

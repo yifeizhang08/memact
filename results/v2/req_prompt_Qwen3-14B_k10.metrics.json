@@ -1,0 +1,45 @@
+{
+ "n": 600,
+ "task_success_rate": 0.21666666666666667,
+ "hard_constraint_satisfaction_rate": 0.22772277227722773,
+ "act_rate": 0.6733333333333333,
+ "clarify_rate": 0.04833333333333333,
+ "abstain_rate": 0.2783333333333333,
+ "mean_soft_utility": 0.7265625,
+ "mean_soft_regret": 0.11221590909090909,
+ "task_success_by_n_constraints": {
+  "1": 0.211,
+  "2": 0.216,
+  "3": 0.21,
+  "4": 0.248,
+  "5": 0.203,
+  "6": 0.185
+ },
+ "task_success_by_bucket": {
+  "memory_conflict": 0.111,
+  "no_slot": 0.311,
+  "plain_feasible": 0.237,
+  "request_override": 0.139,
+  "superseded": 0.231
+ },
+ "task_success_by_conditional": {
+  "False": 0.213,
+  "True": 0.23
+ },
+ "mean_recall_at_k": 0.9659722222222222,
+ "mean_llm_calls": 1.0,
+ "wall_time_sec": 460.9,
+ "args": {
+  "method": "req_prompt",
+  "data": "data/v0/test.jsonl",
+  "limit": 0,
+  "backend": "vllm",
+  "model": "Qwen/Qwen3-14B",
+  "dtype": "auto",
+  "max_model_len": 8192,
+  "k": 10,
+  "oracle_retrieval": false,
+  "repair_budget": 2,
+  "out": "results/v2"
+ }
+}
