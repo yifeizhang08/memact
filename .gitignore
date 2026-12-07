@@ -15,12 +15,6 @@ wandb/
 checkpoints/
 hf_cache/
 
-# LaTeX build artifacts
-paper/*.aux
-paper/*.bbl
-paper/*.blg
-paper/*.out
-
 # Results: only summaries and metrics are tracked; predictions and logs stay local
 results/*
 !results/.gitkeep

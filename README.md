@@ -6,8 +6,6 @@ A personalized LLM agent can retrieve what a user said earlier ("no meetings bef
 
 The pipeline retrieves memories, has the LLM extract typed constraints, checks whether the constraints can be satisfied at all (contradiction → clarify, full calendar → abstain), verifies every proposed `create_event` call, and returns violated constraints to the model for up to two repairs. An unverified call is never executed.
 
-The paper is in [`paper/`](paper/).
-
 ## Results
 
 600 test cases, Qwen3-14B (non-thinking, greedy), one run. Task success means the right decision (act, clarify, or abstain) and, if the agent acts, no gold hard rule broken.
@@ -28,7 +26,7 @@ Main findings:
 - Baseline errors concentrate on rules that must be checked against the calendar (overlaps, gaps, daily cap); simple thresholds are mostly respected.
 - The full pipeline is limited mainly by proposing a valid slot. When the checker supplies verified candidates, task success reaches about 85%, and the remaining errors come from retrieval and extraction.
 
-Limitations: one synthetic domain (calendar scheduling, one tool), template-based memories, one model, one run. The candidate-based variants assume an action space small enough to enumerate. See the paper's Limitations section.
+Limitations: one synthetic domain (calendar scheduling, one tool), template-based memories, one model, one run. The candidate-based variants assume an action space small enough to enumerate, and were added after the main results had been inspected.
 
 ## Repository layout
 
@@ -41,7 +39,6 @@ scripts/      run.py (all methods), blanca_job.sh (Slurm), summarize.py, analyze
 results/      v2: main settings; v3: verified candidates and symbolic selection; v3_oracleR: oracle retrieval
               (summaries and metrics are tracked; predictions and logs stay local)
 docs/         BLANCA_SETUP.md: environment and job setup on CURC Blanca
-paper/        paper.tex, custom.bib, acl.sty (local approximation of the ACL style)
 ```
 
 ## Setup
@@ -108,4 +105,4 @@ Flags: `--k` (retrieval top-k, 0 = all memories), `--oracle_retrieval`, `--repai
 
 ## Note on run history
 
-`results/v2` is the reported run. An earlier run (not tracked) had a JSON-parsing bug that dropped all extracted constraints and misreported out-of-week dates as format errors; both are fixed, and all settings were rerun with the same configuration. Details are in the paper's appendix.
+`results/v2` is the reported run. An earlier run (not tracked) had a JSON-parsing bug that dropped all extracted constraints and misreported out-of-week dates as format errors; both are fixed, and all settings were rerun with the same configuration. The fixes also list the allowed dates in the prompts of all settings, a change informed by inspecting that run's outputs.
