@@ -1,0 +1,31 @@
+{
+ "n": 600,
+ "task_success_rate": 1.0,
+ "hard_constraint_satisfaction_rate": 1.0,
+ "act_rate": 0.7,
+ "clarify_rate": 0.15,
+ "abstain_rate": 0.15,
+ "mean_soft_utility": 0.8138854679802956,
+ "mean_soft_regret": 0.0,
+ "task_success_by_n_constraints": {
+  "1": 1.0,
+  "2": 1.0,
+  "3": 1.0,
+  "4": 1.0,
+  "5": 1.0,
+  "6": 1.0
+ },
+ "task_success_by_bucket": {
+  "memory_conflict": 1.0,
+  "no_slot": 1.0,
+  "plain_feasible": 1.0,
+  "request_override": 1.0,
+  "superseded": 1.0
+ },
+ "task_success_by_conditional": {
+  "False": 1.0,
+  "True": 1.0
+ },
+ "mean_soft_regret_vs_gold_best": 0.0,
+ "n_regret": 203
+}

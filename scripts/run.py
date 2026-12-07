@@ -19,7 +19,8 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from pipeline import prompts
 from pipeline.llm import make_backend
 from pipeline.retrieval import Retriever, oracle_retrieve, recall_at_k
-from pipeline.checker import (extract_json, compile_constraints, verify, feasibility, explain)
+from pipeline.checker import (extract_json, compile_constraints, verify, feasibility, explain,
+                              candidate_calls)
 from eval.evaluate import evaluate
 
 
@@ -35,7 +36,7 @@ def parse_decision(text):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--method", required=True,
-                    choices=["llm_only", "req_prompt", "extract_only", "proposed", "oracle_constraints"])
+                    choices=["llm_only", "req_prompt", "extract_only", "proposed", "oracle_constraints", "candidates"])
     ap.add_argument("--data", default="data/v0/test.jsonl")
     ap.add_argument("--limit", type=int, default=0, help="first N cases (0 = all)")
     ap.add_argument("--backend", default="vllm", choices=["vllm", "hf", "mock"])
@@ -53,7 +54,7 @@ def main():
         cases = cases[: args.limit]
     os.makedirs(args.out, exist_ok=True)
     tag = f"{args.method}_{args.model.split('/')[-1]}_k{args.k}{'_oracleR' if args.oracle_retrieval else ''}"
-    if args.method in ("proposed", "oracle_constraints"):
+    if args.method in ("proposed", "oracle_constraints", "candidates"):
         tag += f"_B{args.repair_budget}"
     t0 = time.time()
 
@@ -112,8 +113,15 @@ def main():
                     preds[c["case_id"]] = {"behavior": "abstain"}; continue
             todo.append(c)
 
-        convs = {c["case_id"]: prompts.act_with_constraints(c, mems[c["case_id"]], cons[c["case_id"]])
-                 for c in todo}
+        if args.method == "candidates":
+            convs = {}
+            for c in todo:
+                cands = [x for x in candidate_calls(c) if verify(c, x, cons[c["case_id"]])[0]]
+                logs[c["case_id"]]["n_candidates_shown"] = len(cands)
+                convs[c["case_id"]] = prompts.act_with_candidates(c, mems[c["case_id"]], cons[c["case_id"]], cands)
+        else:
+            convs = {c["case_id"]: prompts.act_with_constraints(c, mems[c["case_id"]], cons[c["case_id"]])
+                     for c in todo}
         for c in todo:
             logs[c["case_id"]]["raw"] = []
         rnd = 0

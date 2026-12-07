@@ -1,7 +1,11 @@
+# Core (dataset generation, checker, evaluation): CPU only
 pydantic>=2.0
 z3-solver>=4.12
-sentence-transformers>=2.7
-transformers>=4.51
+
+# Retrieval and LLM inference (GPU)
+sentence-transformers>=3,<6
+transformers>=4.55,<5
 accelerate
-torch
-# vllm   # optional, for fast batched inference on GPU
+# vLLM 0.10.1.1 pulls a CUDA 12.6 build of PyTorch 2.7.1, which runs on NVIDIA drivers >= 525.
+# Newer vLLM releases ship CUDA 13 wheels that need drivers >= 580.
+vllm==0.10.1.1

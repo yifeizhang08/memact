@@ -39,6 +39,7 @@ DTYPE=${DTYPE:-auto}
 LIMIT=${LIMIT:-0}
 DATA=${DATA:-data/v0/test.jsonl}
 OUT=${OUT:-results}
+EXTRA_ARGS=${EXTRA_ARGS:-}
 METHODS=${METHODS:-"llm_only req_prompt extract_only proposed oracle_constraints"}
 
 echo "HF_HOME=$HF_HOME  MODEL=$MODEL  BACKEND=$BACKEND  LIMIT=$LIMIT"
@@ -46,7 +47,7 @@ nvidia-smi
 for M in $METHODS; do
   echo "===== $M ====="
   python scripts/run.py --method "$M" --model "$MODEL" --backend "$BACKEND" --dtype "$DTYPE" \
-         --data "$DATA" --limit "$LIMIT" --k 10 --repair_budget 2 --out "$OUT"
+         --data "$DATA" --limit "$LIMIT" --k 10 --repair_budget 2 --out "$OUT" $EXTRA_ARGS
 done
 
 python scripts/summarize.py "$OUT"

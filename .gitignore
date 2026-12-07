@@ -1,3 +1,4 @@
+# Python / editors
 __pycache__/
 *.pyc
 .venv/
@@ -5,14 +6,30 @@ venv/
 .env
 .ipynb_checkpoints/
 .DS_Store
-# model outputs / large artifacts
-results/*
-!results/.gitkeep
-!results/v2/
-results/v2/*
-!results/v2/summary.md
-!results/v2/*.metrics.json
+.vscode/
+
+# Cluster logs and caches
+logs/
 *.log
 wandb/
 checkpoints/
 hf_cache/
+
+# LaTeX build artifacts
+paper/*.aux
+paper/*.bbl
+paper/*.blg
+paper/*.out
+
+# Results: only summaries and metrics are tracked; predictions and logs stay local
+results/*
+!results/.gitkeep
+!results/v2/
+!results/v3/
+!results/v3_oracleR/
+results/v2/*
+results/v3/*
+results/v3_oracleR/*
+!results/*/summary.md
+!results/*/*.metrics.json
+!results/v2/analysis.json

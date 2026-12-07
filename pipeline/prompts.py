@@ -130,3 +130,29 @@ def repair(conv, previous_output, violations):
         {"role": "user", "content": "The checker rejected this tool call. Violated requirements:\n"
          + "\n".join(f"- {v}" for v in violations)
          + "\nPropose a corrected tool call that satisfies all hard requirements.\n\n" + OUTPUT_SPEC}]
+
+
+def _ranges(starts):
+    starts = sorted(set(starts)); out = []; a = b = starts[0]
+    for x in starts[1:]:
+        if x == b + 15: b = x
+        else: out.append((a, b)); a = b = x
+    out.append((a, b))
+    return ", ".join(hhmm(a) if a == b else f"{hhmm(a)}-{hhmm(b)}" for a, b in out)
+
+
+def act_with_candidates(case, memories, constraints, cands):
+    """cands: verified create_event calls. Shown compactly as start-time ranges per date."""
+    by_date, locs = {}, set()
+    for c in cands:
+        h, m = map(int, c["start_time"].split(":"))
+        by_date.setdefault(c["date"], []).append(h * 60 + m); locs.add(c["location"])
+    lines = "\n".join(f"- {DAYS[DATES.index(d)]} {d}: start times {_ranges(v)} (every 15 minutes)"
+                      for d, v in sorted(by_date.items()))
+    soft = [c for c in constraints if c["strength"] == "soft"]
+    soft_txt = "\n".join(describe(c) for c in soft) or "(none)"
+    return [{"role": "system", "content": SYSTEM},
+            {"role": "user", "content": context_block(case, memories) +
+             f"\n\n## Verified options\nThe following options satisfy all of the user's hard requirements and the calendar:\n{lines}\nAllowed locations: {', '.join(sorted(locs))}\n"
+             f"\n## Soft preferences\n{soft_txt}\n"
+             "Choose ONE option from the verified options that best matches the soft preferences.\n\n" + OUTPUT_SPEC}]

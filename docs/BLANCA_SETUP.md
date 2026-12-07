@@ -42,15 +42,18 @@ sinteractive --partition=blanca-clearlab2 --qos=blanca-clearlab2 \
 ### 2a. Environment
 
 ```bash
-module load anaconda
+module load anaconda          # if this module is gone (it disappeared after the Dec 2026 maintenance), use the env path directly:
+                              #   export PATH=/projects/$USER/software/anaconda/envs/memact/bin:$PATH
 conda create -n memact python=3.11 -y
 conda activate memact
 
 cd /projects/$USER/memact
-pip install vllm                    # brings its own CUDA-12 PyTorch; installing on a CPU node is fine
 pip install -r requirements.txt
-python -c "import vllm, torch, transformers; print(vllm.__version__, torch.__version__, transformers.__version__)"
+python -c "import vllm, torch, transformers; print(vllm.__version__, torch.version.cuda, transformers.__version__)"
+# expected: 0.10.1.1  12.6  4.5x
 ```
+
+**Driver check.** Run `cat /proc/driver/nvidia/version`. The `clearlab2` node has driver 550 (CUDA <= 12.4 natively, 12.x via minor-version compatibility). The latest vLLM ships CUDA 13 wheels that need driver >= 580, hence the pin `vllm==0.10.1.1`. Keep `transformers<5`; vLLM 0.10 is not compatible with transformers 5.
 
 ### 2b. Download everything the GPU job will need
 
@@ -81,7 +84,7 @@ exit
 sinteractive --partition=blanca-clearlab2 --qos=blanca-clearlab2 \
   --gres=gpu:1 --ntasks=1 --cpus-per-task=4 --mem=48G --time=02:00:00
 
-module load anaconda && conda activate memact
+module load anaconda && conda activate memact     # or: export PATH=/projects/$USER/software/anaconda/envs/memact/bin:$PATH
 cd /projects/$USER/memact
 export HF_HUB_OFFLINE=1
 nvidia-smi                                          # note the GPU model + memory
@@ -148,3 +151,9 @@ rm -f "$HF_HOME/token" ~/.cache/huggingface/token
 **Job pends forever**: `squeue -u $USER -o "%.18i %.9P %.30j %.8T %.10M %.9l %.6D %R"`. A reason of `Resources`/`Priority` means the queue is busy. You can try `--qos=preemptable --partition=blanca`; the job may be requeued, and preemptable jobs are capped at 24 h.
 
 **Modules gone after reconnecting**: `module load slurm/blanca anaconda && conda activate memact`.
+
+**`module load anaconda` fails (unknown module)**: CURC removed it after maintenance. `scripts/blanca_job.sh` falls back to `$CONDA_ENV/bin` automatically (default `/projects/$USER/software/anaconda/envs/memact`); interactively, `export PATH=<env>/bin:$PATH`.
+
+**Model files look tiny (`du` shows a few MB)**: the HF cache stores weights as blobs behind symlinks. Check the real sizes with `ls -lL $HF_HOME/hub/models--Qwen--Qwen3-14B/snapshots/*/`.
+
+**Extra arguments for `run.py` in a batch job**: pass `EXTRA_ARGS`, for example `sbatch --export=ALL,OUT=results/v3_oracleR,METHODS=proposed,EXTRA_ARGS=--oracle_retrieval scripts/blanca_job.sh`.
