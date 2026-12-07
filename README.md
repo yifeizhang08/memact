@@ -1,14 +1,15 @@
 # memact: Constraint-Guided Action Generation from Long-Term Memory
 
-Course project, University of Colorado Boulder (Yifei Zhang).
+Course project CSCI 7000 Neuro-Symbolic Approaches to NLP  
+Yifei Zhang
 
-A personalized LLM agent can retrieve what a user said earlier ("no meetings before 10", "I need 30 minutes between meetings") and still produce a tool call that breaks it. This project tests whether separating **requirement interpretation** (done by the LLM) from **action verification** (done by deterministic code) makes memory-grounded tool calls more reliable.
+This project tests whether separating **requirement interpretation** (done by the LLM) from **action verification** (done by deterministic code) makes memory-grounded tool calls more reliable.
 
 The pipeline retrieves memories, has the LLM extract typed constraints, checks whether the constraints can be satisfied at all (contradiction → clarify, full calendar → abstain), verifies every proposed `create_event` call, and returns violated constraints to the model for up to two repairs. An unverified call is never executed.
 
 ## Results
 
-600 test cases, Qwen3-14B (non-thinking, greedy), one run. Task success means the right decision (act, clarify, or abstain) and, if the agent acts, no gold hard rule broken.
+600 test cases, Qwen3-14B (non-thinking, greedy). Task success means the right decision (act, clarify, or abstain) and, if the agent acts, no gold hard rule broken.
 
 | setting | task success [95% CI] | hard-rule sat. (executed) | LLM calls |
 |---|---|---|---|
@@ -26,7 +27,7 @@ Main findings:
 - Baseline errors concentrate on rules that must be checked against the calendar (overlaps, gaps, daily cap); simple thresholds are mostly respected.
 - The full pipeline is limited mainly by proposing a valid slot. When the checker supplies verified candidates, task success reaches about 85%, and the remaining errors come from retrieval and extraction.
 
-Limitations: one synthetic domain (calendar scheduling, one tool), template-based memories, one model, one run. The candidate-based variants assume an action space small enough to enumerate, and were added after the main results had been inspected.
+Limitations: one synthetic domain (calendar scheduling, one tool), template-based memories, one model. The candidate-based variants assume an action space small enough to enumerate, and were added after the main results had been inspected.
 
 ## Repository layout
 
