@@ -1,7 +1,9 @@
 # memact: Constraint-Guided Action Generation from Long-Term Memory
 
-Course project CSCI 7000 Neuro-Symbolic Approaches to NLP  
+Course project for CSCI 7000 Neuro-Symbolic Approaches to NLP  
 Yifei Zhang
+
+## Overview
 
 This project tests whether separating **requirement interpretation** (done by the LLM) from **action verification** (done by deterministic code) makes memory-grounded tool calls more reliable.
 
